@@ -35,3 +35,9 @@
 - Backend (`google-apps-script.gs`): normalização de acentos/espaços (`normalizarTexto_` / `nomesCorrespondem_`) no upsert de `Banca de Defesa`, `atualizar_aluno` e `buscarEmailOrientando`; suporte a `reabrir_demanda`; retorno de erro explícito quando `demandaId` não é encontrado.
 - Testes (`tests/dashboard.test.cjs`) ampliados para testar boot completo (`DOMContentLoaded` + `unlockDashboard` como orientador e estudante), normalização de acentos, divergência local/remoto e `concluir_demanda`/`reabrir_demanda` simulados, sem chamadas externas ou envio de e-mail.
 - Implantação: alterações do frontend serão enviadas para `main` (GitHub Pages processa após o push); implantação manual do novo `google-apps-script.gs` no Google Apps Script fica sob ação do orientador.
+
+## 01/12/2026 — Atualização da URL do Apps Script (Versão 9) e gravação das demandas da Marília (Antigravity)
+
+- Confirmada implantação da Versão 9 do `google-apps-script.gs` no endpoint ativo (`...FdUTdlc/exec`) e atualizado `GOOGLE_SCRIPT_WEBAPP_URL` em `dashboard-orientacoes-tcc.html` e `index.html`.
+- Gravadas e confirmadas por leitura direta as 8 demandas de Marília (`DEM-MS-1201-01` a `DEM-MS-1201-08`) na nova aba `demandas-registro` da planilha oficial, seguidas de 1 e-mail consolidado enviado aos dois endereços da estudante com aprovação explícita do orientador.
+- Testes automatizados `node tests/dashboard.test.cjs` reexecutados e aprovados após a atualização da URL.
