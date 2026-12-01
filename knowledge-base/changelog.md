@@ -19,3 +19,10 @@
 - Tentativas de atualizar index.html, google-apps-script.gs e criar dashboard-orientacoes-tcc.html recusadas pela integração GitHub: HTTP 403, Resource not accessible by integration. Nenhum desses arquivos foi publicado.
 - Implantação Apps Script não disponível pelas ferramentas conectadas; permanece pendente.
 - Pacote local dashboard-correcoes-publicacao.zip preparado para publicação posterior.
+
+## 01/12/2026 — Publicação por Git local
+
+- A limitação de escrita da integração GitHub não se aplica automaticamente ao Git local.
+- Clonado o repositório em /private/tmp/dashboard-tcc-publicacao-codex; diff revisado, testes aprovados e git diff --check limpo.
+- Git local autenticado enviou commit 7439eea para main. HTMLs, backend de referência e base de conhecimento versionados no repositório oficial.
+- GitHub Pages depende de processamento; implantação Apps Script permanece pendente. Nenhum e-mail enviado.

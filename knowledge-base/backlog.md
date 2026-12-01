@@ -8,5 +8,5 @@
 6. Persistir checklists de forma estruturada no servidor; hoje apenas textos podem ser gravados e os itens continuam locais.
 7. Unificar armazenamento tolerante em outros módulos; JSON local inválido ainda pode afetar cadastros, reuniões e preferências.
 8. Revisar dados acadêmicos antigos com o orientador, sem inferir conclusão por data vencida ou defesa registrada.
-9. Versionar projeto em Git e definir fluxo de publicação; não foi criado repositório nesta manutenção.
+9. Formalizar verificação do GitHub Pages após push. Repositório oficial identificado e correções enviadas via Git local autenticado em cópia temporária; a pasta do Drive permanece sem .git.
 10. Migrar pareceres locais antigos com exportação e comparação assistida; não apagar cache automaticamente.

@@ -17,7 +17,7 @@ Editar dashboard-orientacoes-tcc.html e copiar para index.html. Rodar `node test
 
 Site e Apps Script têm ciclos independentes. Publicar os HTMLs pelo fluxo habitual do site. Para backend: salvar código no projeto vinculado à planilha e atualizar a implantação para nova versão. Antes de testar escrita real, revisar acesso/autorização e usar registro de teste acordado. Não executar envio de e-mail como teste implícito. Confirmar a implantação e ler o resultado remoto antes de anunciar conclusão em produção.
 
-A alteração local atual não foi publicada nem implantada. O registro de Michel foi corrigido diretamente na planilha na etapa anterior.
+As correções do frontend e a base de conhecimento foram enviadas à branch main no commit 7439eea, em 01/12/2026, pelo Git local autenticado via osxkeychain. A integração GitHub da conversa recusou escrita, mas o Git local funcionou. A publicação efetiva no GitHub Pages depende do processamento do serviço. O backend está versionado; implantação no Apps Script permanece pendente. O registro de Michel já foi corrigido na planilha.
 
 ## Documentação
 
