@@ -3572,9 +3572,7 @@ tectonic -Z shell-escape document.tex</pre>
         renderDemandas();
         renderPapers();
       renderReviews();
-        if (!isStudentView) {
-          loadMeetingsFromSheet();
-        }
+        loadMeetingsFromSheet();
       } else {
         updateKpiCounts();
         filterProjects();
@@ -3796,6 +3794,29 @@ tectonic -Z shell-escape document.tex</pre>
         }
       }
       return dStr;
+    }
+
+    // Contratos e precedência: knowledge-base/data-contracts.md.
+    function readStoredArray(key) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(value) ? value : [];
+      } catch (error) {
+        console.warn(`Armazenamento inválido: ${key}. Conteúdo original preservado.`, error);
+        return [];
+      }
+    }
+
+    function normalizeStudentName(value) {
+      return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function sameStudentName(left, right) {
+      return !!normalizeStudentName(left) && normalizeStudentName(left) === normalizeStudentName(right);
+    }
+
+    function normalizeDemandStatus(value) {
+      return normalizeStudentName(value).startsWith('conclu') ? 'concluida' : 'pendente';
     }
 
     // Initial Seed Data directly from the Google Sheets CSV (ordenados: Ativos primeiro)
@@ -4228,7 +4249,11 @@ tectonic -Z shell-escape document.tex</pre>
       }
     ];
 
-    let savedDemandas = JSON.parse(localStorage.getItem('ifsc-tcc-demandas')) || [];
+    // Mescla a chave legada primeiro; a versão atual prevalece por ID.
+    const savedDemandMap = new Map();
+    [...readStoredArray('ifsc-tcc-demandas'), ...readStoredArray('ifsc-tcc-demandas-v1')]
+      .forEach(d => { if (d && d.id) savedDemandMap.set(d.id, d); });
+    let savedDemandas = [...savedDemandMap.values()];
     let demandasData = [...initialDemandas];
     savedDemandas.forEach(sd => {
       if (!demandasData.some(d => d.id === sd.id)) {
@@ -4238,6 +4263,8 @@ tectonic -Z shell-escape document.tex</pre>
         if (idx !== -1) demandasData[idx] = sd;
       }
     });
+
+    demandasData = demandasData.map(d => ({ ...d, status: normalizeDemandStatus(d.status) }));
 
     let currentFilter = 'all';
     let currentStudentForMeeting = null;
@@ -4378,20 +4405,23 @@ tectonic -Z shell-escape document.tex</pre>
 
       // Busca reunião de defesa vinda da planilha oficial
       const defesaMeeting = (typeof meetingsData !== 'undefined' ? meetingsData : []).find(m => 
-        m.alunoNome && m.alunoNome.toLowerCase().includes(student.nome.toLowerCase().split(' ')[0]) &&
+        sameStudentName(m.alunoNome, student.nome) &&
         m.tipo === 'Banca de Defesa'
       );
 
       if (!obs) {
         const preBancaMeeting = (typeof meetingsData !== 'undefined' ? meetingsData : []).find(m => 
-          m.alunoNome && m.alunoNome.toLowerCase().includes(student.nome.toLowerCase().split(' ')[0]) &&
+          sameStudentName(m.alunoNome, student.nome) &&
           (m.tipo === 'Pré-Banca' || (m.pauta && m.pauta.toLowerCase().includes('pré-banca')))
         );
         const preBancaText = seed ? seed.textoPreBanca : (preBancaMeeting ? preBancaMeeting.deliberacoes : (student.comentariosPreBanca || ''));
 
         if (defesaMeeting) {
           obs = {
-            dataDefesa: defesaMeeting.data || '2026-11-23',
+            dataDefesa: (() => {
+              const value = formatDateBR(defesaMeeting.data);
+              return /^\d{2}\/\d{2}\/\d{4}$/.test(value) ? value.split('/').reverse().join('-') : '';
+            })(),
             membros: student.bancaMembros || '',
             resultado: defesaMeeting.pauta && defesaMeeting.pauta.includes('(') ? defesaMeeting.pauta.split('(')[1].replace(')', '') : 'Aprovado com ajustes',
             prazoVersaoFinal: defesaMeeting.proximosPassos ? defesaMeeting.proximosPassos.replace('Entrega da versão final corrigida:', '').trim() : '',
@@ -4402,7 +4432,7 @@ tectonic -Z shell-escape document.tex</pre>
           obs = { ...seed };
         } else {
           obs = {
-            dataDefesa: '2026-11-23',
+            dataDefesa: '',
             membros: student.bancaMembros || '',
             resultado: '',
             prazoVersaoFinal: '',
@@ -4435,7 +4465,7 @@ tectonic -Z shell-escape document.tex</pre>
       setTimeout(() => document.getElementById('bancaObsTexto').focus(), 150);
     }
 
-    function saveBancaObs(e) {
+    async function saveBancaObs(e) {
       if (e) e.preventDefault();
       if (isStudentView) return;
 
@@ -4468,7 +4498,7 @@ tectonic -Z shell-escape document.tex</pre>
       // Cria ou atualiza uma reunião de 'Banca de Defesa' no meetingsData
       const meetingPauta = `Arguição e Deliberações da Defesa de TCC (${resultado})`;
       const existingDefesaIdx = meetingsData.findIndex(m => 
-        m.alunoNome && m.alunoNome.toLowerCase().includes(s.nome.toLowerCase().split(' ')[0]) &&
+        sameStudentName(m.alunoNome, s.nome) &&
         m.tipo === 'Banca de Defesa'
       );
 
@@ -4499,14 +4529,14 @@ tectonic -Z shell-escape document.tex</pre>
       // Sincronização em tempo real com Google Sheets para os estudantes receberem sem precisar de commit
       if (typeof GOOGLE_SCRIPT_WEBAPP_URL !== 'undefined' && GOOGLE_SCRIPT_WEBAPP_URL) {
         try {
-          fetch(GOOGLE_SCRIPT_WEBAPP_URL, {
+          await fetch(GOOGLE_SCRIPT_WEBAPP_URL, {
             method: 'POST',
             mode: 'no-cors',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
-              action: 'gravar_reuniao',
-              tipo_acao: 'nova_reuniao',
-              aluno: s.nome,
+              acao: 'gravar_reuniao',
+              alunoNome: s.nome,
+              enviarEmail: false,
               data: dataFormatada,
               tipo: 'Banca de Defesa',
               pauta: meetingPauta,
@@ -4523,7 +4553,7 @@ tectonic -Z shell-escape document.tex</pre>
       closeModal('bancaObsModal');
       renderProjects(studentsData);
       renderMeetings();
-      showToast(`Parecer da banca de ${s.nome} gravado com sucesso!`, 'success');
+      showToast(`Parecer de ${s.nome} salvo neste navegador. Confira a planilha para confirmar a sincronização.`, 'info');
     }
 
     // Atalho de teclado Ctrl+Enter / Cmd+Enter para salvar rapidamente
@@ -4893,7 +4923,7 @@ tectonic -Z shell-escape document.tex</pre>
               itensResolvidos: m.itensResolvidos || ''
             })
           });
-          showToast(`Notificação enviada com sucesso para ${targetEmail}!`, 'success');
+          showToast(`Solicitação de envio para ${targetEmail} encaminhada; entrega não confirmada.`, 'info');
         } catch (err) {
           console.warn('Erro ao disparar e-mail:', err);
           showToast(`Erro ao disparar e-mail via Apps Script.`, 'warning');
@@ -4979,7 +5009,7 @@ tectonic -Z shell-escape document.tex</pre>
               ...newMeeting
             })
           });
-          showToast(`Reunião sincronizada com a planilha!` + (enviarEmail ? ` E-mail enviado.` : ''), 'success');
+          showToast('Reunião salva neste navegador; confira a planilha para confirmar o registro remoto.', 'info');
           setTimeout(() => {
             loadMeetingsFromSheet();
           }, 2500);
@@ -5828,7 +5858,7 @@ tectonic -Z shell-escape document.tex</pre>
       const emailEl = document.getElementById('demandEnviarEmailCheck') || document.getElementById('demandNotifyWhatsapp');
       const notifyWhatsapp = emailEl ? emailEl.checked : true;
 
-      const newId = 'DEM-' + String(demandasData.length + 1).padStart(3, '0');
+      const newId = 'DEM-' + crypto.randomUUID();
 
       const novaDemanda = {
         id: newId,
@@ -5894,7 +5924,7 @@ tectonic -Z shell-escape document.tex</pre>
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ acao: 'concluir_demanda', id: id, status: 'concluida' })
+          body: JSON.stringify({ acao: 'concluir_demanda', demandaId: id, status: 'concluida' })
         }).catch(err => console.warn(err));
       }
     }
@@ -6111,7 +6141,9 @@ tectonic -Z shell-escape document.tex</pre>
           tipo: row[3] || 'Alinhamento',
           pauta: row[4] || 'A definir',
           deliberacoes: row[5] || '',
-          proximosPassos: row[6] || ''
+          proximosPassos: row[6] || '',
+          pendencias: row[7] || '',
+          itensResolvidos: row[8] || ''
         });
       }
 
@@ -6138,6 +6170,11 @@ tectonic -Z shell-escape document.tex</pre>
         }
         combined.sort((a, b) => parseDateBR(b.data) - parseDateBR(a.data));
 
+        // Não perder os checklists locais ao atualizar o texto oficial.
+        combined.forEach(m => {
+          const local = meetingsData.find(old => formatDateBR(old.data) === m.data && sameStudentName(old.alunoNome, m.alunoNome) && old.tipo === m.tipo);
+          m.items = local && local.items ? local.items : [];
+        });
         meetingsData = combined;
         renderMeetings();
         renderProjects(studentsData);
