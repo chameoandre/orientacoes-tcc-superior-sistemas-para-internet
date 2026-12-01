@@ -1980,16 +1980,16 @@
       </div>
 
       <div class="auth-security-box">
-        <div><strong><i class="fa-solid fa-lock" style="color: var(--ifsc-green);"></i> Portal de Acesso Individual e Seguro:</strong></div>
+        <div><strong><i class="fa-solid fa-user-check" style="color: var(--ifsc-green);"></i> Seleção de Perfil e Visualização:</strong></div>
         <div style="margin-top: 4px; font-size: 0.85rem; line-height: 1.45;">
-          Para garantir o sigilo das orientações, o acesso é protegido por autenticação Google com visão personalizada por perfil:
+          Identifique-se com sua conta Google ou selecione o perfil de visualização (filtro de apresentação no navegador; autorização real depende do servidor):
         </div>
         <div class="auth-emails-list" style="margin-top: 8px;">
           <div class="auth-email-chip" style="border-color: var(--ifsc-green); color: var(--ifsc-green);">
             <i class="fa-solid fa-user-tie"></i> <strong>Orientador:</strong> Visão Geral Completa de Todos os Alunos
           </div>
           <div class="auth-email-chip" style="border-color: var(--accent-cyan); color: var(--accent-cyan);">
-            <i class="fa-solid fa-user-graduate"></i> <strong>Orientando(a):</strong> Acesso Exclusivo e Confidencial ao Próprio Trabalho
+            <i class="fa-solid fa-user-graduate"></i> <strong>Orientando(a):</strong> Visão Filtrada do Próprio Trabalho
           </div>
         </div>
       </div>
@@ -2007,7 +2007,7 @@
         <!-- Acesso Direto / Contingência Instantânea -->
         <div style="margin-top: 1.2rem; width: 100%; max-width: 360px; padding: 1.1rem; background: var(--bg-surface); border: 1px dashed var(--border-color); border-radius: 12px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
           <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.65rem; display: flex; align-items: center; justify-content: center; gap: 0.35rem;">
-            <i class="fa-solid fa-shield-halved" style="color: var(--ifsc-green);"></i> Acesso Direto Institucional
+            <i class="fa-solid fa-sliders" style="color: var(--ifsc-green);"></i> Acesso Direto (Contingência / Visualização)
           </div>
           <button type="button" class="btn btn-primary" onclick="loginDirectOrientador()" style="width: 100%; justify-content: center; font-weight: 700; padding: 0.7rem 1rem; font-size: 0.9rem; margin-bottom: 0.75rem;">
             <i class="fa-solid fa-user-check"></i> Entrar como Prof. André Moraes
@@ -2019,8 +2019,8 @@
             <select id="directStudentSelect" class="form-control" style="font-size: 0.78rem; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); flex: 1;">
               <option value="stefenon79.marilia@gmail.com">Marília Stefenon (TCC)</option>
               <option value="michelbatata23@gmail.com">Michel David de Souza (TCC)</option>
-              <option value="luisa.narvaz@aluno.ifsc.edu.br">Luísa Narvaz (PI-II)</option>
-              <option value="guilherme.l07@aluno.ifsc.edu.br">Guilherme Londero</option>
+              <option value="luisa.n08@aluno.ifsc.edu.br">Luísa Narvaz Blankenburg (PI-II)</option>
+              <option value="guilherme.l05@aluno.ifsc.edu.br">Guilherme Londero</option>
               <option value="higor.e11@aluno.ifsc.edu.br">Higor Rodrigues</option>
             </select>
             <button type="button" class="btn btn-outline" onclick="loginDirectSelectedStudent()" style="font-size: 0.75rem; padding: 0.45rem 0.65rem; white-space: nowrap; font-weight: 600;">
@@ -2115,7 +2115,7 @@
     <button class="tab-btn" onclick="switchTab('tab-timeline')">
       <i class="fa-solid fa-timeline" style="color: var(--accent-cyan);"></i> Calendário & Bancas
     </button>
-    <button class="tab-btn" onclick="switchTab('tab-revisoes')">
+    <button class="tab-btn admin-only" onclick="switchTab('tab-revisoes')">
       <i class="fa-solid fa-scale-balanced" style="color: var(--accent-purple);"></i> Revisões de TCC (Banca) <span class="badge-count" id="count-revisoes-nav">0</span>
     </button>
     <button class="tab-btn" onclick="switchTab('tab-publicacoes')">
@@ -3551,7 +3551,7 @@ tectonic -Z shell-escape document.tex</pre>
           if (subEl) {
             subEl.innerHTML = `
               Você está no seu <strong>Painel Individual de Acompanhamento (${loggedStudent.tipo})</strong>.<br>
-              <em>"${loggedStudent.titulo}"</em> • Aqui você visualiza com total privacidade suas deliberações oficiais de reunião, prazos, checklist de etapas e links de produção.
+              <em>"${loggedStudent.titulo}"</em> • Aqui você visualiza suas deliberações de reunião, pareceres de banca, prazos, checklist de etapas e links de produção.
             `;
           }
         }
@@ -3807,12 +3807,41 @@ tectonic -Z shell-escape document.tex</pre>
       }
     }
 
+    function readStoredObject(key, fallback = {}) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const value = JSON.parse(raw);
+        return (value && typeof value === 'object' && !Array.isArray(value)) ? value : fallback;
+      } catch (error) {
+        console.warn(`Armazenamento inválido: ${key}. Conteúdo original preservado.`, error);
+        return fallback;
+      }
+    }
+
+    function generateDemandId() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return 'DEM-' + crypto.randomUUID();
+      }
+      return 'DEM-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    }
+
     function normalizeStudentName(value) {
       return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
     }
 
     function sameStudentName(left, right) {
       return !!normalizeStudentName(left) && normalizeStudentName(left) === normalizeStudentName(right);
+    }
+
+    function matchesStudentName(recordName, studentName) {
+      const rec = normalizeStudentName(recordName);
+      const stu = normalizeStudentName(studentName);
+      if (!rec || !stu) return false;
+      if (rec === stu) return true;
+      // Permite match de projetos em grupo ou nome completo contido no rótulo (ex.: "Marília Stefenon (TCC)")
+      if (rec.includes(stu) || stu.includes(rec)) return true;
+      return false;
     }
 
     function normalizeDemandStatus(value) {
@@ -4085,7 +4114,7 @@ tectonic -Z shell-escape document.tex</pre>
 
     let studentsData = [...initialStudents];
     // Carrega overrides manuais salvos pelo usuário para garantir persistência mesmo antes do Sheets atualizar
-    const savedStudentOverrides = JSON.parse(localStorage.getItem('ifsc-tcc-students-overrides') || '{}');
+    const savedStudentOverrides = readStoredObject('ifsc-tcc-students-overrides', {});
     if (Object.keys(savedStudentOverrides).length > 0) {
       studentsData = studentsData.map(s => {
         const ov = savedStudentOverrides[s.nome] || savedStudentOverrides[s.id];
@@ -4094,9 +4123,10 @@ tectonic -Z shell-escape document.tex</pre>
     }
 
     // Garante que as reuniões oficiais estejam sempre visíveis, unindo com localStorage
-    const savedMeetings = JSON.parse(localStorage.getItem('ifsc-tcc-meetings')) || [];
+    const savedMeetings = readStoredArray('ifsc-tcc-meetings');
     const mergedMeetings = [...initialMeetings];
     savedMeetings.forEach(s => {
+      if (!s || typeof s !== 'object') return;
       s.data = formatDateBR(s.data);
       const existingIdx = mergedMeetings.findIndex(m => m.id === s.id);
       if (existingIdx === -1) {
@@ -4112,7 +4142,9 @@ tectonic -Z shell-escape document.tex</pre>
       m.data = formatDateBR(m.data);
       if (!m.items) m.items = [];
     });
-    localStorage.setItem('ifsc-tcc-meetings', JSON.stringify(meetingsData));
+    if (localStorage.getItem('ifsc-tcc-meetings') === null || savedMeetings.length > 0) {
+      localStorage.setItem('ifsc-tcc-meetings', JSON.stringify(meetingsData));
+    }
 
     // ==========================================================================
     // CONFIGURAÇÃO DE BOTÕES DOS CARDS (CUSTOMIZÁVEL PELO PROFESSOR)
@@ -4177,7 +4209,8 @@ tectonic -Z shell-escape document.tex</pre>
       }
     ];
 
-    let cardButtonsConfig = JSON.parse(localStorage.getItem('ifsc-tcc-card-buttons-v1')) || DEFAULT_CARD_BUTTONS;
+    const savedCardButtons = readStoredArray('ifsc-tcc-card-buttons-v1');
+    let cardButtonsConfig = savedCardButtons.length ? savedCardButtons : DEFAULT_CARD_BUTTONS;
 
     // ==========================================================================
     // GESTÃO DE DEMANDAS / CHECKPOINTS (ESTILO PI 1 & PI 2)
@@ -4400,7 +4433,7 @@ tectonic -Z shell-escape document.tex</pre>
 
     function getStudentBancaObs(student) {
       const allObs = getBancaObsStorage();
-      let obs = allObs[student.nome] || allObs[student.id] || null;
+      const localObs = allObs[student.nome] || allObs[student.id] || null;
       const seed = (typeof initialBancaPareceres !== 'undefined' && initialBancaPareceres[student.nome]) ? initialBancaPareceres[student.nome] : null;
 
       // Busca reunião de defesa vinda da planilha oficial
@@ -4409,39 +4442,53 @@ tectonic -Z shell-escape document.tex</pre>
         m.tipo === 'Banca de Defesa'
       );
 
-      if (!obs) {
-        const preBancaMeeting = (typeof meetingsData !== 'undefined' ? meetingsData : []).find(m => 
-          sameStudentName(m.alunoNome, student.nome) &&
-          (m.tipo === 'Pré-Banca' || (m.pauta && m.pauta.toLowerCase().includes('pré-banca')))
-        );
-        const preBancaText = seed ? seed.textoPreBanca : (preBancaMeeting ? preBancaMeeting.deliberacoes : (student.comentariosPreBanca || ''));
-
-        if (defesaMeeting) {
-          obs = {
-            dataDefesa: (() => {
-              const value = formatDateBR(defesaMeeting.data);
-              return /^\d{2}\/\d{2}\/\d{4}$/.test(value) ? value.split('/').reverse().join('-') : '';
-            })(),
-            membros: student.bancaMembros || '',
-            resultado: defesaMeeting.pauta && defesaMeeting.pauta.includes('(') ? defesaMeeting.pauta.split('(')[1].replace(')', '') : 'Aprovado com ajustes',
-            prazoVersaoFinal: defesaMeeting.proximosPassos ? defesaMeeting.proximosPassos.replace('Entrega da versão final corrigida:', '').trim() : '',
-            textoDefesa: defesaMeeting.deliberacoes || '',
-            textoPreBanca: preBancaText
-          };
-        } else if (seed) {
-          obs = { ...seed };
-        } else {
-          obs = {
-            dataDefesa: '',
-            membros: student.bancaMembros || '',
-            resultado: '',
-            prazoVersaoFinal: '',
-            textoDefesa: '',
-            textoPreBanca: preBancaText
-          };
-        }
+      if (localObs) {
+        const remoteText = defesaMeeting ? String(defesaMeeting.deliberacoes || '').trim() : '';
+        const localText = String(localObs.textoDefesa || '').trim();
+        const hasRemoteDivergence = !!(defesaMeeting && remoteText && remoteText !== localText);
+        return {
+          ...localObs,
+          _origem: 'local',
+          _hasRemoteDivergence: hasRemoteDivergence
+        };
       }
-      return obs;
+
+      const preBancaMeeting = (typeof meetingsData !== 'undefined' ? meetingsData : []).find(m =>
+        sameStudentName(m.alunoNome, student.nome) &&
+        (m.tipo === 'Pré-Banca' || (m.pauta && m.pauta.toLowerCase().includes('pré-banca')))
+      );
+      const preBancaText = seed ? seed.textoPreBanca : (preBancaMeeting ? preBancaMeeting.deliberacoes : (student.comentariosPreBanca || ''));
+
+      if (defesaMeeting) {
+        const pautaStr = String(defesaMeeting.pauta || '');
+        const resultadoMatch = pautaStr.match(/\(([^)]+)\)\s*$/);
+        return {
+          dataDefesa: (() => {
+            const value = formatDateBR(defesaMeeting.data);
+            return /^\d{2}\/\d{2}\/\d{4}$/.test(value) ? value.split('/').reverse().join('-') : '';
+          })(),
+          membros: student.bancaMembros || '',
+          resultado: resultadoMatch ? resultadoMatch[1].trim() : '',
+          prazoVersaoFinal: defesaMeeting.proximosPassos ? defesaMeeting.proximosPassos.replace('Entrega da versão final corrigida:', '').trim() : '',
+          textoDefesa: defesaMeeting.deliberacoes || '',
+          textoPreBanca: preBancaText,
+          _origem: 'sheets',
+          _hasRemoteDivergence: false
+        };
+      }
+      if (seed) {
+        return { ...seed, _origem: 'seed', _hasRemoteDivergence: false };
+      }
+      return {
+        dataDefesa: '',
+        membros: student.bancaMembros || '',
+        resultado: '',
+        prazoVersaoFinal: '',
+        textoDefesa: '',
+        textoPreBanca: preBancaText,
+        _origem: 'vazio',
+        _hasRemoteDivergence: false
+      };
     }
 
     function openBancaObsModal(studentId) {
@@ -4590,11 +4637,11 @@ tectonic -Z shell-escape document.tex</pre>
         const flagClass = isInactive ? 'inativo' : (isConcluido ? 'concluido' : 'ativo');
         
         // Count meetings for this student
-        const studentMeetings = meetingsData.filter(m => m.alunoNome.toLowerCase().includes(s.nome.toLowerCase().split(' ')[0]));
+        const studentMeetings = meetingsData.filter(m => matchesStudentName(m.alunoNome, s.nome));
         const lastMeeting = studentMeetings[0];
 
         // Count demands for this student
-        const studentDemands = (typeof demandasData !== 'undefined' ? demandasData : []).filter(d => d.escopo === '*' || d.escopo.toLowerCase().includes(s.nome.toLowerCase().split(' ')[0]));
+        const studentDemands = (typeof demandasData !== 'undefined' ? demandasData : []).filter(d => d.escopo === '*' || matchesStudentName(d.escopo, s.nome));
         const pendingDemands = studentDemands.filter(d => d.status === 'pendente').length;
 
                 const bancaObs = getStudentBancaObs(s);
@@ -4655,7 +4702,8 @@ tectonic -Z shell-escape document.tex</pre>
               </div>
 
               ${hasDefesa ? `
-                <div class="banca-defesa-texto"><strong>Defesa (${formatDateBR(bancaObs.dataDefesa || '2026-11-23')}):</strong>\n${escapeCardHtml(bancaObs.textoDefesa)}${bancaObs.prazoVersaoFinal ? `\n\n📅 <em>Prazo versão final: ${escapeCardHtml(bancaObs.prazoVersaoFinal)}</em>` : ''}</div>
+                ${bancaObs._hasRemoteDivergence ? `<div style="font-size: 0.72rem; color: var(--accent-amber); margin-bottom: 0.35rem;"><i class="fa-solid fa-triangle-exclamation"></i> Exibindo rascunho local deste navegador (há versão diferente na planilha).</div>` : ''}
+                <div class="banca-defesa-texto"><strong>${bancaObs.dataDefesa ? `Defesa (${formatDateBR(bancaObs.dataDefesa)}):` : 'Defesa:'}</strong>\n${escapeCardHtml(bancaObs.textoDefesa)}${bancaObs.prazoVersaoFinal ? `\n\n📅 <em>Prazo versão final: ${escapeCardHtml(bancaObs.prazoVersaoFinal)}</em>` : ''}</div>
               ` : `
                 <div style="font-size: 0.74rem; color: var(--text-dim); display: flex; align-items: center; justify-content: space-between;">
                   <span><em>Nenhum parecer da defesa gravado ainda.</em></span>
@@ -4724,10 +4772,9 @@ tectonic -Z shell-escape document.tex</pre>
       let list = [...meetingsData];
 
       if (isStudentView && loggedStudent) {
-        const studentFirst = loggedStudent.nome.toLowerCase().split(' ')[0];
-        list = list.filter(m => (m.alunoNome && (m.alunoNome.toLowerCase().includes(studentFirst) || loggedStudent.nome.toLowerCase().includes(m.alunoNome.toLowerCase()))));
+        list = list.filter(m => matchesStudentName(m.alunoNome, loggedStudent.nome));
       } else if (filter !== 'all') {
-        list = list.filter(m => m.alunoNome === filter);
+        list = list.filter(m => matchesStudentName(m.alunoNome, filter));
       }
 
       // Update KPI
@@ -4860,7 +4907,7 @@ tectonic -Z shell-escape document.tex</pre>
 
     function onMeetingAlunoChange() {
       const alunoNome = document.getElementById('meetingAlunoSelect').value;
-      const s = studentsData.find(item => item.nome.toLowerCase().includes(alunoNome.toLowerCase().split(' ')[0]));
+      const s = studentsData.find(item => matchesStudentName(alunoNome, item.nome));
       const email = s && s.email ? s.email : '';
       const emailInput = document.getElementById('meetingEmailInput');
       if (emailInput) {
@@ -4883,9 +4930,9 @@ tectonic -Z shell-escape document.tex</pre>
     // Helper para obter e-mail institucional/notificação do estudante
     function getStudentEmail(alunoNome) {
       if (!alunoNome) return '';
-      const isMarilia = alunoNome.toLowerCase().includes('marília') || alunoNome.toLowerCase().includes('marilia');
+      const isMarilia = normalizeStudentName(alunoNome).includes('marilia');
       if (isMarilia) return 'stefenon79.marilia@gmail.com';
-      const s = studentsData.find(item => item.nome.toLowerCase().includes(alunoNome.toLowerCase().split(' ')[0]));
+      const s = studentsData.find(item => matchesStudentName(alunoNome, item.nome));
       return s && s.email ? s.email : '';
     }
 
@@ -5133,7 +5180,7 @@ tectonic -Z shell-escape document.tex</pre>
     function renderStudentModalMeetings(s) {
       const container = document.getElementById('modalStudentMeetingsList');
       if (!container) return;
-      const studentMeetings = meetingsData.filter(m => m.alunoNome.toLowerCase().includes(s.nome.toLowerCase().split(' ')[0]));
+      const studentMeetings = meetingsData.filter(m => matchesStudentName(m.alunoNome, s.nome));
 
       if (!studentMeetings.length) {
         container.innerHTML = '<span style="font-size: 0.82rem; color: var(--text-dim);"><i class="fa-solid fa-calendar-xmark"></i> Nenhuma reunião específica cadastrada ainda para este orientando.</span>';
@@ -5218,7 +5265,7 @@ tectonic -Z shell-escape document.tex</pre>
     function renderStudentModalDemands(s) {
       const container = document.getElementById('modalStudentDemandsList');
       if (!container) return;
-      const demands = (typeof demandasData !== 'undefined' ? demandasData : []).filter(d => d.escopo === '*' || d.escopo.toLowerCase().includes(s.nome.toLowerCase().split(' ')[0]));
+      const demands = (typeof demandasData !== 'undefined' ? demandasData : []).filter(d => d.escopo === '*' || matchesStudentName(d.escopo, s.nome));
 
       if (!demands.length) {
         container.innerHTML = '<span style="font-size: 0.82rem; color: var(--text-dim);"><i class="fa-solid fa-bullseye"></i> Nenhuma demanda cadastrada para este orientando. Clique em "+ Nova Demanda" acima para criar uma.</span>';
@@ -5255,7 +5302,7 @@ tectonic -Z shell-escape document.tex</pre>
               </div>
             ` : ''}
 
-            <div class="demand-actions" style="margin-top: 0.65rem;">
+            <div class="demand-actions admin-only" style="margin-top: 0.65rem;">
               <button class="btn-link-action" onclick="openDemandMessageModal('${d.id}')" style="font-size: 0.72rem; color: var(--accent-cyan); border-color: rgba(6, 182, 212, 0.3);">
                 <i class="fa-solid fa-comment-dots"></i> Mensagem da Equipe
               </button>
@@ -5406,7 +5453,7 @@ tectonic -Z shell-escape document.tex</pre>
       s.linkDashboard = linkDashboard;
 
       // Salva no localStorage como override persistente
-      const savedOverrides = JSON.parse(localStorage.getItem('ifsc-tcc-students-overrides') || '{}');
+      const savedOverrides = readStoredObject('ifsc-tcc-students-overrides', {});
       savedOverrides[s.nome] = {
         statusOrientacao,
         status,
@@ -5425,7 +5472,7 @@ tectonic -Z shell-escape document.tex</pre>
       updateKpiCounts();
       filterProjects();
       closeModal('editStudentModal');
-      showToast(`Alterações de ${s.nome} gravadas localmente! Sincronizando com a planilha...`, 'info');
+      showToast(`Alterações de ${s.nome} gravadas localmente! Enviando solicitação à planilha...`, 'info');
 
       // Dispara o envio ao Google Apps Script Web App
       if (GOOGLE_SCRIPT_WEBAPP_URL) {
@@ -5450,10 +5497,10 @@ tectonic -Z shell-escape document.tex</pre>
               linkDashboard: s.linkDashboard
             })
           });
-          showToast(`Dados de ${s.nome} gravados com sucesso na planilha Google Sheets!`, 'success');
+          showToast(`Dados de ${s.nome} salvos neste navegador; confira a planilha para confirmar a atualização remota.`, 'info');
         } catch (err) {
           console.warn('Erro ao atualizar Google Sheets via Apps Script:', err);
-          showToast(`Dados salvos no painel. O Google Sheets sincronizará no próximo envio.`, 'warning');
+          showToast(`Dados salvos apenas neste navegador (falha de rede ao enviar para a planilha).`, 'warning');
         } finally {
           btn.disabled = false;
           btn.innerHTML = originalHtml;
@@ -5589,12 +5636,9 @@ tectonic -Z shell-escape document.tex</pre>
 
       let allStudentDemands = [...demandasData];
       if (isStudentView && loggedStudent) {
-        const studentFirst = loggedStudent.nome.toLowerCase().split(' ')[0];
         allStudentDemands = allStudentDemands.filter(d => {
           if (d.escopo === '*' || d.alunoAlvo === '*') return true;
-          const esc = (d.escopo || '').toLowerCase();
-          const alvo = (d.alunoAlvo || '').toLowerCase();
-          return esc.includes(studentFirst) || alvo.includes(studentFirst) || loggedStudent.nome.toLowerCase().includes(esc);
+          return matchesStudentName(d.escopo, loggedStudent.nome) || matchesStudentName(d.alunoAlvo, loggedStudent.nome);
         });
       }
 
@@ -5858,7 +5902,7 @@ tectonic -Z shell-escape document.tex</pre>
       const emailEl = document.getElementById('demandEnviarEmailCheck') || document.getElementById('demandNotifyWhatsapp');
       const notifyWhatsapp = emailEl ? emailEl.checked : true;
 
-      const newId = 'DEM-' + crypto.randomUUID();
+      const newId = generateDemandId();
 
       const novaDemanda = {
         id: newId,
@@ -5881,7 +5925,7 @@ tectonic -Z shell-escape document.tex</pre>
       closeModal('newDemandModal');
       renderDemandas();
       renderProjects(studentsData);
-      showToast(`Demanda "${titulo}" criada com sucesso!`, 'success');
+      showToast(`Demanda "${titulo}" salva neste navegador; confira a planilha para confirmar o registro remoto.`, 'info');
 
       // Sincroniza com Google Apps Script
       if (GOOGLE_SCRIPT_WEBAPP_URL) {
@@ -5917,7 +5961,7 @@ tectonic -Z shell-escape document.tex</pre>
       renderDemandas();
       renderProjects(studentsData);
       if (currentStudentForMeeting) renderStudentModalDemands(currentStudentForMeeting);
-      showToast(`Demanda "${d.titulo}" concluída!`, 'success');
+      showToast(`Demanda "${d.titulo}" concluída neste navegador; envio à planilha solicitado.`, 'info');
 
       if (GOOGLE_SCRIPT_WEBAPP_URL) {
         fetch(GOOGLE_SCRIPT_WEBAPP_URL, {
@@ -5938,7 +5982,16 @@ tectonic -Z shell-escape document.tex</pre>
       renderDemandas();
       renderProjects(studentsData);
       if (currentStudentForMeeting) renderStudentModalDemands(currentStudentForMeeting);
-      showToast(`Demanda "${d.titulo}" reaberta!`, 'info');
+      showToast(`Demanda "${d.titulo}" reaberta neste navegador; envio à planilha solicitado.`, 'info');
+
+      if (GOOGLE_SCRIPT_WEBAPP_URL) {
+        fetch(GOOGLE_SCRIPT_WEBAPP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ acao: 'reabrir_demanda', demandaId: id, status: 'pendente' })
+        }).catch(err => console.warn(err));
+      }
     }
 
     function deleteDemanda(id) {
@@ -6152,7 +6205,7 @@ tectonic -Z shell-escape document.tex</pre>
         const combined = [...parsedMeetings];
         meetingsData.forEach(m => {
           m.data = formatDateBR(m.data);
-          if (!combined.some(c => c.data === m.data && c.alunoNome === m.alunoNome && c.tipo === m.tipo)) {
+          if (!combined.some(c => c.data === m.data && sameStudentName(c.alunoNome, m.alunoNome) && c.tipo === m.tipo)) {
             combined.push(m);
           }
         });
@@ -6212,12 +6265,10 @@ tectonic -Z shell-escape document.tex</pre>
       if (isStudentView && loggedStudent) {
         // Encontra os dados atualizados do orientando logado
         const s = studentsData.find(item => item.id === loggedStudent.id) || loggedStudent;
-        const studentFirst = s.nome.toLowerCase().split(' ')[0];
-        const studentMeetings = meetingsData.filter(m => m.alunoNome && (m.alunoNome.toLowerCase().includes(studentFirst) || s.nome.toLowerCase().includes(m.alunoNome.toLowerCase())));
+        const studentMeetings = meetingsData.filter(m => matchesStudentName(m.alunoNome, s.nome));
         const studentDemands = (typeof demandasData !== 'undefined' ? demandasData : []).filter(d => {
           if (d.escopo === '*' || d.alunoAlvo === '*') return true;
-          const esc = (d.escopo || '').toLowerCase();
-          return esc.includes(studentFirst) || s.nome.toLowerCase().includes(esc);
+          return matchesStudentName(d.escopo, s.nome) || matchesStudentName(d.alunoAlvo, s.nome);
         });
         const studentPendencias = studentDemands.filter(d => d.status === 'pendente').length;
 
@@ -6327,7 +6378,7 @@ tectonic -Z shell-escape document.tex</pre>
       let headerPassed = false;
       let newStudents = [];
       let idCounter = 1;
-      const savedOverrides = JSON.parse(localStorage.getItem('ifsc-tcc-students-overrides') || '{}');
+      const savedOverrides = readStoredObject('ifsc-tcc-students-overrides', {});
 
       // Helper para detectar textos genéricos ou pré-banca antigos da planilha
       const isOldPreBanca = (txt) => {
@@ -6364,8 +6415,8 @@ tectonic -Z shell-escape document.tex</pre>
         const github = row[18] || '';
 
         // Match aluno existente (do estado ou initialStudents)
-        const existing = studentsData.find(s => s.nome.toLowerCase().includes(nome.toLowerCase().split(' ')[0]))
-                      || initialStudents.find(s => s.nome.toLowerCase().includes(nome.toLowerCase().split(' ')[0]));
+        const existing = studentsData.find(s => matchesStudentName(nome, s.nome))
+                      || initialStudents.find(s => matchesStudentName(nome, s.nome));
         
         // Verifica se há override salvo localmente pelo orientador
         const override = savedOverrides[nome] || (existing ? savedOverrides[existing.nome] : null);
@@ -6465,16 +6516,7 @@ tectonic -Z shell-escape document.tex</pre>
       }
     }
 
-    // Initialize on page load
-    document.addEventListener('DOMContentLoaded', () => {
-      // Saved Theme or Default to Light
-      const savedTheme = localStorage.getItem('ifsc-tcc-theme') || 'light';
-      document.documentElement.setAttribute('data-theme', savedTheme);
-      const icon = document.getElementById('themeIcon');
-      icon.className = savedTheme === 'light' ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
-
-
-    // Dados da Vitrine de Papers & Publicações
+    // Dados da Vitrine de Papers & Publicações (escopo global para acesso por unlockDashboard e handlers)
     const papersData = [
       {
         id: 1,
@@ -6602,7 +6644,7 @@ tectonic -Z shell-escape document.tex</pre>
         list = list.filter(p => p.status === currentPaperStatusFilter);
       }
       if (currentPaperStudentFilter !== 'all') {
-        list = list.filter(p => p.orientando.toLowerCase().includes(currentPaperStudentFilter.toLowerCase().split(' ')[0]));
+        list = list.filter(p => matchesStudentName(p.orientando, currentPaperStudentFilter));
       }
 
       // Update KPI
@@ -6686,6 +6728,14 @@ tectonic -Z shell-escape document.tex</pre>
       currentPaperStudentFilter = student;
       renderPapers();
     }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', () => {
+      // Saved Theme or Default to Light
+      const savedTheme = localStorage.getItem('ifsc-tcc-theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      const icon = document.getElementById('themeIcon');
+      if (icon) icon.className = savedTheme === 'light' ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
 
       // ==========================================================================
       // CONTROLE DE ACESSO: VERIFICAÇÃO DE SESSÃO COM VALIDADE DE 7 DIAS

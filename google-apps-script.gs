@@ -16,6 +16,21 @@
  * 6. Clique em "Implantar".
  */
 
+function normalizarTexto_(valor) {
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+function nomesCorrespondem_(a, b) {
+  var na = normalizarTexto_(a);
+  var nb = normalizarTexto_(b);
+  return !!na && na === nb;
+}
+
 function doPost(e) {
   var lock = LockService.getScriptLock();
   // Aguarda até 10 segundos para evitar concorrência
@@ -44,15 +59,23 @@ function doPost(e) {
       var values = sheetAlunos.getDataRange().getValues();
       var targetRow = -1;
 
-      var searchName = (data.nome || '').toString().trim().toLowerCase();
-      var searchFirstWord = searchName.split(' ')[0];
+      var searchNorm = normalizarTexto_(data.nome);
+      var searchFirstWord = searchNorm.split(' ')[0];
+      var fallbackRow = -1;
 
       for (var i = 0; i < values.length; i++) {
-        var rowName = (values[i][0] || '').toString().trim().toLowerCase();
-        if (rowName && (rowName.indexOf(searchFirstWord) !== -1 || searchName.indexOf(rowName.split(' ')[0]) !== -1)) {
-          targetRow = i + 1; // Linha 1-indexada no Sheets
+        var rowNorm = normalizarTexto_(values[i][0]);
+        if (!rowNorm) continue;
+        if (rowNorm === searchNorm) {
+          targetRow = i + 1; // Match exato normalizado tem prioridade
           break;
         }
+        if (fallbackRow === -1 && searchFirstWord && (rowNorm.split(' ')[0] === searchFirstWord || rowNorm.indexOf(searchFirstWord) !== -1)) {
+          fallbackRow = i + 1;
+        }
+      }
+      if (targetRow === -1) {
+        targetRow = fallbackRow;
       }
 
       if (targetRow !== -1) {
@@ -142,20 +165,33 @@ function doPost(e) {
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    if (data.acao === 'concluir_demanda') {
+    if (data.acao === 'concluir_demanda' || data.acao === 'reabrir_demanda') {
+      var targetId = String(data.demandaId || data.id || '').trim();
+      if (!targetId) {
+        throw new Error('Operação de demanda exige demandaId.');
+      }
+      var novoStatus = data.acao === 'concluir_demanda' ? 'Concluída' : 'Pendente';
       var sheetDem = ss.getSheetByName('demandas-registro');
+      var foundDemanda = false;
       if (sheetDem) {
         var dValues = sheetDem.getDataRange().getValues();
         for (var d = 1; d < dValues.length; d++) {
-          if (String(dValues[d][0]) === String(data.demandaId || data.id)) {
-            sheetDem.getRange(d + 1, 10).setValue('Concluída'); // Coluna Status
+          if (String(dValues[d][0]).trim() === targetId) {
+            sheetDem.getRange(d + 1, 10).setValue(novoStatus); // Coluna Status
+            foundDemanda = true;
             break;
           }
         }
       }
+      if (!foundDemanda) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: 'error',
+          message: 'Demanda ' + targetId + ' não localizada na aba demandas-registro.'
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
       return ContentService.createTextOutput(JSON.stringify({
         status: 'success',
-        message: 'Demanda marcada como concluída.'
+        message: 'Demanda atualizada para ' + novoStatus + '.'
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -199,7 +235,7 @@ function doPost(e) {
           ? Utilities.formatDate(meetings[r][0], ss.getSpreadsheetTimeZone(), 'dd/MM/yyyy')
           : String(meetings[r][0]);
         if (storedDate === String(data.data) &&
-            String(meetings[r][2]).trim().toLowerCase() === String(data.alunoNome).trim().toLowerCase() &&
+            nomesCorrespondem_(meetings[r][2], data.alunoNome) &&
             meetings[r][3] === data.tipo) {
           targetMeetingRow = r + 1;
           break;
@@ -243,24 +279,30 @@ function doPost(e) {
  */
 function buscarEmailOrientando(nome) {
   if (!nome) return '';
-  var searchFirstWord = nome.toString().trim().toLowerCase().split(' ')[0];
-  if (searchFirstWord === 'marília' || searchFirstWord === 'marilia') {
+  var searchNorm = normalizarTexto_(nome);
+  var searchFirstWord = searchNorm.split(' ')[0];
+  if (searchFirstWord === 'marilia') {
     return 'stefenon79.marilia@gmail.com';
   }
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheets()[0];
     var values = sheet.getDataRange().getValues();
+    var fallbackEmail = '';
 
     for (var i = 1; i < values.length; i++) {
-      var rowName = (values[i][0] || '').toString().trim().toLowerCase();
-      if (rowName && (rowName.indexOf(searchFirstWord) !== -1 || searchFirstWord.indexOf(rowName.split(' ')[0]) !== -1)) {
-        var email = (values[i][1] || '').toString().trim();
-        if (email && email.indexOf('@') !== -1) {
-          return email;
-        }
+      var rowNorm = normalizarTexto_(values[i][0]);
+      if (!rowNorm) continue;
+      var email = (values[i][1] || '').toString().trim();
+      if (!email || email.indexOf('@') === -1) continue;
+      if (rowNorm === searchNorm) {
+        return email;
+      }
+      if (!fallbackEmail && searchFirstWord && (rowNorm.split(' ')[0] === searchFirstWord || rowNorm.indexOf(searchFirstWord) !== -1)) {
+        fallbackEmail = email;
       }
     }
+    return fallbackEmail;
   } catch (e) {
     Logger.log('Erro ao buscar email do orientando: ' + e);
   }

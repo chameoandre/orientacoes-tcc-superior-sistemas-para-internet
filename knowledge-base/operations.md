@@ -17,7 +17,7 @@ Editar dashboard-orientacoes-tcc.html e copiar para index.html. Rodar `node test
 
 Site e Apps Script têm ciclos independentes. Publicar os HTMLs pelo fluxo habitual do site. Para backend: salvar código no projeto vinculado à planilha e atualizar a implantação para nova versão. Antes de testar escrita real, revisar acesso/autorização e usar registro de teste acordado. Não executar envio de e-mail como teste implícito. Confirmar a implantação e ler o resultado remoto antes de anunciar conclusão em produção.
 
-As correções do frontend e a base de conhecimento foram enviadas à branch main no commit 7439eea, em 01/12/2026, pelo Git local autenticado via osxkeychain. A integração GitHub da conversa recusou escrita, mas o Git local funcionou. A publicação efetiva no GitHub Pages depende do processamento do serviço. O backend está versionado; implantação no Apps Script permanece pendente. O registro de Michel já foi corrigido na planilha.
+As correções do frontend e a base de conhecimento foram enviadas à branch main no commit 7439eea (e documentação em c25fe53), em 01/12/2026, pelo Git local autenticado via osxkeychain; a publicação efetiva de c25fe53 no GitHub Pages foi verificada em 01/12/2026 por hash SHA-256. A pasta de trabalho oficial no Google Drive é `ORIENTACOES-ALUNOS` (uma cópia antiga em `CURSOS/.../trabalho-de-conclusao-de-curso-tcc/index.html` não deve ser usada como fonte de edição). A implantação do `google-apps-script.gs` no projeto Apps Script da planilha permanece sob execução manual no editor do Google. O registro de Michel já foi corrigido na planilha.
 
 ## Documentação
 

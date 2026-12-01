@@ -26,3 +26,12 @@
 - Clonado o repositório em /private/tmp/dashboard-tcc-publicacao-codex; diff revisado, testes aprovados e git diff --check limpo.
 - Git local autenticado enviou commit 7439eea para main. HTMLs, backend de referência e base de conhecimento versionados no repositório oficial.
 - GitHub Pages depende de processamento; implantação Apps Script permanece pendente. Nenhum e-mail enviado.
+
+## 01/12/2026 — Revisão independente e correções de boot, contratos e backend (Antigravity)
+
+- Confirmado GitHub Pages servindo `c25fe53` (SHA-256 idêntico) e auditado CSV real de `reunioes-registro` (A:G, linha 18 de Michel íntegra, linhas 15/17 vazias por envios antigos, ausência de `demandas-registro`).
+- Corrigido bug crítico de escopo: `papersData`, `renderPapers`, `filterPapers` e `filterPapersByStudent` movidos para fora de `DOMContentLoaded`; antes disso, `unlockDashboard` falhava com `ReferenceError: renderPapers is not defined` e impedia `renderReviews()` e `loadMeetingsFromSheet()` de executarem no boot.
+- Corrigidos contratos no frontend: deduplicação de reuniões com `sameStudentName`, extração segura de `resultado` sem inventar valor, remoção do fallback `'2026-11-23'` em `renderProjects`, toasts honestos pós-`no-cors` em `saveEditStudent`/`saveNewDemand`/`concluirDemanda`/`reabrirDemanda`, `reabrir_demanda` remoto, fallback de `generateDemandId()`, `readStoredObject` em todos os caches restantes, aviso visual de divergência entre rascunho local e parecer remoto, correção de e-mails no seletor de contingência, classe `admin-only` em botões de demanda do modal e na aba `Revisões de TCC (Banca)`, remoção de promessas de sigilo por filtro no navegador e migração de matches de aluno para `matchesStudentName`.
+- Backend (`google-apps-script.gs`): normalização de acentos/espaços (`normalizarTexto_` / `nomesCorrespondem_`) no upsert de `Banca de Defesa`, `atualizar_aluno` e `buscarEmailOrientando`; suporte a `reabrir_demanda`; retorno de erro explícito quando `demandaId` não é encontrado.
+- Testes (`tests/dashboard.test.cjs`) ampliados para testar boot completo (`DOMContentLoaded` + `unlockDashboard` como orientador e estudante), normalização de acentos, divergência local/remoto e `concluir_demanda`/`reabrir_demanda` simulados, sem chamadas externas ou envio de e-mail.
+- Implantação: alterações do frontend serão enviadas para `main` (GitHub Pages processa após o push); implantação manual do novo `google-apps-script.gs` no Google Apps Script fica sob ação do orientador.
