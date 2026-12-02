@@ -3,7 +3,7 @@
 1. Autorizar operações no servidor e revisar exposição de informações acadêmicas (planilha pública, Apps Script "Qualquer pessoa" e acesso direto de contingência na tela de login). Filtros locais não são controle de acesso.
 2. Criar confirmação de gravação e fila de reenvio; definir conflitos por versão. Atualmente no-cors impede ler resposta.
 3. Persistir parecer completo (membros, pré-banca e prazo estruturado) em entidade própria; decidir migração antes de alterar schema.
-4. Ler demandas do Sheets (`demandas-registro`) e sincronizar exclusão (concluir e reabrir já possuem ação remota em `google-apps-script.gs`).
+4. Sincronizar exclusão remota de demandas e upsert por ID em `salvar_demanda` (leitura de `demandas-registro`, concluir e reabrir já estão implementados).
 5. IDs persistentes para alunos e reuniões (associação normalizada já adotada no frontend e backend, mas sem UUID persistente no Sheets).
 6. Persistir checklists de forma estruturada no servidor; hoje apenas textos podem ser gravados e os itens continuam locais.
 7. Avaliar persistência compartilhada para produções científicas (`papersData`) e colunas adicionais de cadastro (`statusOrientacao`, `fase`, `progresso`).

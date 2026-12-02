@@ -41,3 +41,10 @@
 - Confirmada implantação da Versão 9 do `google-apps-script.gs` no endpoint ativo (`...FdUTdlc/exec`) e atualizado `GOOGLE_SCRIPT_WEBAPP_URL` em `dashboard-orientacoes-tcc.html` e `index.html`.
 - Gravadas e confirmadas por leitura direta as 8 demandas de Marília (`DEM-MS-1201-01` a `DEM-MS-1201-08`) na nova aba `demandas-registro` da planilha oficial, seguidas de 1 e-mail consolidado enviado aos dois endereços da estudante com aprovação explícita do orientador.
 - Testes automatizados `node tests/dashboard.test.cjs` reexecutados e aprovados após a atualização da URL.
+
+## 02/12/2026 — Leitura remota de demandas-registro, demandas do Michel e filtros da aba Demandas (Antigravity)
+
+- Gravadas e confirmadas por leitura direta 9 demandas agrupadas da banca do Michel (`DEM-MD-1202-01` a `DEM-MD-1202-09`, prazo `05/12/2026`) em `demandas-registro`, atualizado o prazo na linha 18 de `reunioes-registro` via upsert da Versão 9 (preservando os 1360 caracteres originais) e enviado 1 e-mail consolidado ao estudante com autorização explícita do orientador.
+- Implementada leitura remota da aba `demandas-registro` (`loadDemandasFromSheet` / `parseDemandasCsvAndUpdate`) no boot (`unlockDashboard`) para orientador e estudantes e no botão "Sincronizar Planilha" (`liveSyncFromSheet`), com validação de cabeçalho, mesclagem por ID sem apagar `localStorage` e ordenação por data decrescente + ID crescente.
+- Corrigidos filtros e KPIs da aba Demandas (`kpi-dem-total`/`pendentes`/`concluidas`, filtro por aluno `#demandaFilterSelect`, e status canônicos nos chips `pendente`/`concluida`).
+- Testes (`tests/dashboard.test.cjs`) ampliados para cobrir `parseDemandasCsvAndUpdate` (válido e cabeçalho inválido) e disparo de `loadDemandasFromSheet` no boot; aprovados sem rede ou envio de e-mail.

@@ -8,7 +8,7 @@ Acompanhar orientandos de TCC e PI: cadastro, progresso, encontros, demandas, ba
 
 `dashboard-orientacoes-tcc.html` contém interface, estilos, dados iniciais e lógica. `index.html` é cópia de entrada. Funções globais renderProjects, renderMeetings, renderDemandas, renderPapers e renderReviews apresentam os respectivos estados em memória. Filtros e contagens derivam desses estados, não são registros independentes.
 
-Dados embutidos permitem abrir o painel sem rede. localStorage contém alterações por origem e navegador. A planilha compartilhada fornece cadastro e reuniões por CSV; o Apps Script recebe gravações. `google-apps-script.gs` é a referência local, não uma prova do código em produção. A aba "Revisões de TCC (Banca)" (`initialReviews` / `REVISOES_WEBAPP_URL`, classe `admin-only`) exibe apenas metadados públicos e aponta para um Web App Apps Script separado ("Somente eu") ligado a uma planilha privada.
+Dados embutidos permitem abrir o painel sem rede. localStorage contém alterações por origem e navegador. A planilha compartilhada fornece cadastro, reuniões (`reunioes-registro`) e demandas (`demandas-registro`) por CSV; o Apps Script recebe gravações. `google-apps-script.gs` é a referência local, não uma prova do código em produção. A aba "Revisões de TCC (Banca)" (`initialReviews` / `REVISOES_WEBAPP_URL`, classe `admin-only`) exibe apenas metadados públicos e aponta para um Web App Apps Script separado ("Somente eu") ligado a uma planilha privada.
 
 ## Fluxo
 
@@ -18,9 +18,10 @@ Login Google e o bloco de acesso direto de contingência controlam apenas aprese
 
 ## Pontos de entrada no código
 
-- unlockDashboard: sessão e primeira carga (renderProjects, renderMeetings, renderDemandas, renderPapers, renderReviews e loadMeetingsFromSheet para orientador e estudante).
+- unlockDashboard: sessão e primeira carga (renderProjects, renderMeetings, renderDemandas, renderPapers, renderReviews, loadMeetingsFromSheet e loadDemandasFromSheet para orientador e estudante).
 - parseCsvAndUpdate: atualização cadastral.
 - parseMeetingsCsvAndUpdate: mesclagem das reuniões (com `sameStudentName`) e preservação de checklists locais.
+- parseDemandasCsvAndUpdate: leitura remota de `demandas-registro` (com validação de cabeçalho e mesclagem por ID sem apagar localStorage).
 - getStudentBancaObs / saveBancaObs: consulta (com aviso de divergência entre rascunho local e remoto) e edição de parecer.
 - readStoredArray / readStoredObject / normalizeDemandStatus / matchesStudentName: leitura tolerante, estados canônicos das demandas e associação normalizada.
 - doPost no Apps Script: ações e escrita remota.

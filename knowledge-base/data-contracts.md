@@ -7,11 +7,11 @@
 | Orientando | initialStudents | ifsc-tcc-students-overrides | geral-works, CSV gid 0; parser específico |
 | Reunião | initialMeetings | ifsc-tcc-meetings | reunioes-registro |
 | Parecer | initialBancaPareceres | ifsc-tcc-banca-pareceres | reunião Banca de Defesa |
-| Demanda | initialDemandas | ifsc-tcc-demandas-v1 | POST demandas-registro; sem leitura remota implementada |
+| Demanda | initialDemandas | ifsc-tcc-demandas-v1 | demandas-registro (leitura CSV + POST salvar/concluir/reabrir) |
 | Produção | papersData | sem persistência geral | sem sincronização implementada |
 | Revisão (Banca) | initialReviews | sem persistência local | Web App separado (`REVISOES_WEBAPP_URL`, "Somente eu") |
 
-Demandas: mesclar chave legada ifsc-tcc-demandas e chave atual por ID; atual prevalece. Depois sobrepor aos dados iniciais e normalizar status para pendente/concluida. A leitura usa helpers tolerantes (`readStoredArray` / `readStoredObject`) e não remove chave legada nem regrava conteúdo inválido. IDs novos usam `generateDemandId()` (`crypto.randomUUID` com fallback seguro fora de contexto seguro).
+Demandas: mesclar chave legada ifsc-tcc-demandas e chave atual por ID; atual prevalece. Depois sobrepor aos dados iniciais e normalizar status para pendente/concluida. Ao carregar o CSV remoto (`demandas-registro`), o parser valida o cabeçalho (`ID`, `Título`/`Status`/`Escopo`), aplica a última linha remota por ID sobre o estado em memória e preserva demandas locais/seed ausentes da planilha (sem apagar localStorage). A leitura usa helpers tolerantes (`readStoredArray` / `readStoredObject`) e não remove chave legada nem regrava conteúdo inválido. IDs novos usam `generateDemandId()` (`crypto.randomUUID` com fallback seguro fora de contexto seguro).
 
 Reuniões: dados locais sobrepõem os iniciais por ID. CSV prevalece por data formatada + nome normalizado (`sameStudentName`) + tipo; checklists locais são preservados. IDs do parser são transitórios e não servem como identidade remota. Parecer: local por nome/ID prevalece (com aviso visual quando diverge da versão remota), depois reunião de defesa (extração de resultado apenas quando explícito no final da pauta entre parênteses, sem inventar data ou resultado), depois seed. A associação usa `sameStudentName` / `matchesStudentName` (normalização NFD sem acento/caixa/espaços).
 

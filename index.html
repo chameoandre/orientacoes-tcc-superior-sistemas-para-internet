@@ -2285,8 +2285,8 @@
 
         <!-- Filters for Demandas -->
         <div style="display: flex; gap: 0.75rem; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap;">
-          <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted);"><i class="fa-solid fa-filter"></i> Filtrar Alvo:</span>
-          <select id="demandaFilterSelect" class="form-control" style="max-width: 260px; padding: 0.45rem 0.8rem;" onchange="renderDemandas()">
+          <span class="admin-only" style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted);"><i class="fa-solid fa-filter"></i> Filtrar Alvo:</span>
+          <select id="demandaFilterSelect" class="form-control admin-only" style="max-width: 260px; padding: 0.45rem 0.8rem;" onchange="renderDemandas()">
             <option value="all">Todas as Demandas</option>
             <option value="*">📣 Broadcast Geral (Todos os Alunos)</option>
             <option value="Marília Stefenon">Marília Stefenon</option>
@@ -2296,10 +2296,10 @@
             <option value="Higor Rodrigues">Higor Rodrigues</option>
           </select>
 
-          <div style="display: flex; gap: 0.4rem; margin-left: auto;">
-            <button class="filter-chip active" id="demChipAll" onclick="setDemandaStatusFilter('all')">Todas</button>
-            <button class="filter-chip" id="demChipPendentes" onclick="setDemandaStatusFilter('pendentes')">⏳ Pendentes</button>
-            <button class="filter-chip" id="demChipConcluidas" onclick="setDemandaStatusFilter('concluidas')">✅ Concluídas</button>
+          <div id="demandaStatusFilters" style="display: flex; gap: 0.4rem; margin-left: auto;">
+            <button class="filter-chip active" id="demChipAll" onclick="setDemandaStatusFilter('all', this)">Todas</button>
+            <button class="filter-chip" id="demChipPendentes" onclick="setDemandaStatusFilter('pendente', this)">⏳ Pendentes</button>
+            <button class="filter-chip" id="demChipConcluidas" onclick="setDemandaStatusFilter('concluida', this)">✅ Concluídas</button>
           </div>
         </div>
 
@@ -3571,8 +3571,9 @@ tectonic -Z shell-escape document.tex</pre>
         renderMeetings();
         renderDemandas();
         renderPapers();
-      renderReviews();
+        renderReviews();
         loadMeetingsFromSheet();
+        loadDemandasFromSheet();
       } else {
         updateKpiCounts();
         filterProjects();
@@ -5624,9 +5625,13 @@ tectonic -Z shell-escape document.tex</pre>
     // CONTROLADOR DE DEMANDAS / CHECKPOINTS (ESTILO PI 1 & PI 2)
     // ==========================================================================
     function setDemandaStatusFilter(status, btn) {
-      currentDemandaStatusFilter = status;
+      const normalized = status === 'all' ? 'all' : normalizeDemandStatus(status);
+      currentDemandaStatusFilter = normalized;
       document.querySelectorAll('#demandaStatusFilters .filter-chip').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
+      const targetBtn = btn || document.getElementById(
+        normalized === 'all' ? 'demChipAll' : (normalized === 'concluida' ? 'demChipConcluidas' : 'demChipPendentes')
+      );
+      if (targetBtn) targetBtn.classList.add('active');
       renderDemandas();
     }
 
@@ -5640,23 +5645,33 @@ tectonic -Z shell-escape document.tex</pre>
           if (d.escopo === '*' || d.alunoAlvo === '*') return true;
           return matchesStudentName(d.escopo, loggedStudent.nome) || matchesStudentName(d.alunoAlvo, loggedStudent.nome);
         });
+      } else {
+        const targetSelect = document.getElementById('demandaFilterSelect');
+        const targetVal = targetSelect ? targetSelect.value : 'all';
+        if (targetVal && targetVal !== 'all') {
+          if (targetVal === '*') {
+            allStudentDemands = allStudentDemands.filter(d => d.escopo === '*' || d.alunoAlvo === '*');
+          } else {
+            allStudentDemands = allStudentDemands.filter(d => matchesStudentName(d.escopo, targetVal) || matchesStudentName(d.alunoAlvo, targetVal));
+          }
+        }
       }
 
       let list = [...allStudentDemands];
       if (currentDemandaStatusFilter !== 'all') {
-        list = list.filter(d => d.status === currentDemandaStatusFilter);
+        list = list.filter(d => normalizeDemandStatus(d.status) === currentDemandaStatusFilter);
       }
 
       // Atualiza KPIs de Demandas
       const total = allStudentDemands.length;
-      const pendentes = allStudentDemands.filter(d => d.status === 'pendente').length;
-      const concluidas = allStudentDemands.filter(d => d.status === 'concluida').length;
+      const pendentes = allStudentDemands.filter(d => normalizeDemandStatus(d.status) === 'pendente').length;
+      const concluidas = allStudentDemands.filter(d => normalizeDemandStatus(d.status) === 'concluida').length;
 
-      const elTotal = document.getElementById('kpi-demandas-total');
+      const elTotal = document.getElementById('kpi-dem-total') || document.getElementById('kpi-demandas-total');
       if (elTotal) elTotal.textContent = total;
-      const elPend = document.getElementById('kpi-demandas-pendentes');
+      const elPend = document.getElementById('kpi-dem-pendentes') || document.getElementById('kpi-demandas-pendentes');
       if (elPend) elPend.textContent = pendentes;
-      const elConc = document.getElementById('kpi-demandas-concluidas');
+      const elConc = document.getElementById('kpi-dem-concluidas') || document.getElementById('kpi-demandas-concluidas');
       if (elConc) elConc.textContent = concluidas;
       const elNav = document.getElementById('count-demandas-nav');
       if (elNav) elNav.textContent = pendentes;
@@ -6234,6 +6249,90 @@ tectonic -Z shell-escape document.tex</pre>
       }
     }
 
+    // Busca automática das demandas da aba demandas-registro no Google Sheets
+    async function loadDemandasFromSheet() {
+      try {
+        const url = 'https://docs.google.com/spreadsheets/d/193Uemkt_-eAkzlQxUuAznmwLxzzO4FW6mjw1e_DURhA/gviz/tq?tqx=out:csv&sheet=demandas-registro&t=' + Date.now();
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Status HTTP: ' + res.status);
+        const csvText = await res.text();
+        parseDemandasCsvAndUpdate(csvText);
+      } catch (err) {
+        console.warn('Usando dados de demandas embutidos/locais:', err);
+      }
+    }
+
+    function parseDemandasCsvAndUpdate(csvText) {
+      const rows = parseCSVToRows(csvText);
+      if (rows.length < 2) return;
+
+      // Valida cabeçalho para evitar interpretar a primeira aba caso demandas-registro não exista
+      const headerNorm = rows[0].map(c => normalizeStudentName(c));
+      const hasValidHeader = headerNorm[0] === 'id' && headerNorm.some(h => h.includes('titulo') || h.includes('status') || h.includes('escopo'));
+      if (!hasValidHeader) return;
+
+      const remoteMap = new Map();
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const id = (row[0] || '').trim();
+        const titulo = (row[4] || '').trim();
+        if (!id || !titulo) continue;
+
+        const rawEscopo = (row[2] || '*').trim();
+        const isBroadcast = rawEscopo === '*' || normalizeStudentName(rawEscopo).includes('todos os orientandos');
+        remoteMap.set(id, {
+          id: id,
+          data: (row[1] || '').trim(),
+          escopo: isBroadcast ? '*' : rawEscopo,
+          alunoNome: isBroadcast ? 'Todos os Orientandos' : rawEscopo,
+          categoria: (row[3] || 'Geral').trim(),
+          titulo: titulo,
+          prazo: (row[5] || '').trim(),
+          criterios: (row[6] || '').trim(),
+          descricao: (row[7] || '').trim(),
+          linkMeet: (row[8] || '').trim(),
+          status: normalizeDemandStatus(row[9] || 'pendente'),
+          criadoPor: (row[10] || 'Prof. Dr. André Moraes').trim()
+        });
+      }
+
+      if (remoteMap.size === 0) return;
+
+      // Planilha prevalece por ID; demandas locais/seed ausentes da planilha são preservadas sem apagar localStorage.
+      const mergedMap = new Map();
+      demandasData.forEach(d => {
+        if (d && d.id) mergedMap.set(d.id, { ...d, status: normalizeDemandStatus(d.status) });
+      });
+      remoteMap.forEach((remoteDemand, id) => {
+        const prev = mergedMap.get(id) || {};
+        mergedMap.set(id, { ...prev, ...remoteDemand });
+      });
+
+      function parseDemandDateMs(dStr) {
+        if (!dStr) return 0;
+        const br = formatDateBR(dStr);
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(br)) {
+          const [dd, mm, yyyy] = br.split('/');
+          return new Date(Number(yyyy), Number(mm) - 1, Number(dd)).getTime();
+        }
+        const t = Date.parse(dStr);
+        return Number.isNaN(t) ? 0 : t;
+      }
+
+      demandasData = [...mergedMap.values()].sort((a, b) => {
+        const diff = parseDemandDateMs(b.data) - parseDemandDateMs(a.data);
+        if (diff !== 0) return diff;
+        return String(a.id).localeCompare(String(b.id));
+      });
+
+      renderDemandas();
+      renderProjects(studentsData);
+      updateKpiCounts();
+      if (typeof currentStudentForMeeting !== 'undefined' && currentStudentForMeeting) {
+        renderStudentModalDemands(currentStudentForMeeting);
+      }
+    }
+
     // Live Sync with Google Sheets
     async function liveSyncFromSheet() {
       const btn = document.getElementById('liveSyncBtn');
@@ -6250,6 +6349,7 @@ tectonic -Z shell-escape document.tex</pre>
         
         parseCsvAndUpdate(csvText);
         await loadMeetingsFromSheet();
+        await loadDemandasFromSheet();
         showToast('Planilha oficial sincronizada ao vivo com sucesso!', 'success');
       } catch (err) {
         console.warn('Falha ao baixar CSV ao vivo (possível restrição de CORS ou rede):', err);

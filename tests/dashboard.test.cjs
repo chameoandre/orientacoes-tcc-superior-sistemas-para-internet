@@ -49,13 +49,24 @@ assert.equal(localDivergent._origem,'local');
 assert.equal(localDivergent._hasRemoteDivergence,true);
 // CSV remoto atualiza texto sem descartar checklist local e sem duplicar por acento.
 ctx.meetingsData=[{alunoNome:'Aluno Ávila',tipo:'Banca de Defesa',data:'23/11/2026',items:[{id:'item-local',status:'resolvido'}]}];
-ctx.renderMeetings=()=>{}; ctx.renderProjects=()=>{}; ctx.studentsData=[];
+ctx.renderMeetings=()=>{}; ctx.renderProjects=()=>{}; ctx.renderDemandas=()=>{}; ctx.updateKpiCounts=()=>{}; ctx.studentsData=[];
 vm.runInContext(section('    function parseCSVToRows(', '    // Live Sync with Google Sheets'),ctx);
 ctx.parseMeetingsCsvAndUpdate('Data,Hora,Aluno,Tipo,Pauta,Deliberações,Próximos Passos,Pendências,Resolvidos\n23/11/2026,19:00,Aluno Avila,Banca de Defesa,Defesa,Texto remoto,,Ajustar texto,Apresentado');
 assert.equal(ctx.meetingsData.length,1);
 assert.equal(ctx.meetingsData[0].deliberacoes,'Texto remoto');
 assert.equal(ctx.meetingsData[0].pendencias,'Ajustar texto');
 assert.equal(ctx.meetingsData[0].items[0].status,'resolvido');
+// CSV remoto de demandas-registro: valida cabeçalho, mescla por ID e preserva demandas locais ausentes.
+vm.runInContext("demandasData = [{id:'DEM-local', data:'2026-11-30', escopo:'Aluno Teste', titulo:'Local', status:'pendente'}, {id:'DEM-rem-1', data:'2026-12-01', escopo:'Aluno Teste', titulo:'Antigo', status:'pendente'}];", ctx);
+ctx.parseDemandasCsvAndUpdate('Próximos compromissos,Data,Dias\nEntrega,29/05,-186');
+assert.equal(vm.runInContext('demandasData.length', ctx), 2);
+ctx.parseDemandasCsvAndUpdate('ID,Data,Escopo / Aluno,Categoria,Título,Prazo,Critérios de Aceite,Orientações,Link Meet,Status,Criado Por,Data Registro\nDEM-rem-1,2026-12-01,Aluno Teste,TCC,Título Remoto,2026-12-05,Crit,Desc,,Concluída,Orientador,\nDEM-rem-2,2026-12-02,Todos os Orientandos,Geral,Broadcast,2026-12-06,,,https://meet.test,Pendente,Orientador,');
+const mergedDem = vm.runInContext('demandasData', ctx);
+assert.equal(mergedDem.length, 3);
+assert.equal(mergedDem[0].id, 'DEM-rem-2');
+assert.equal(mergedDem[0].escopo, '*');
+assert.equal(mergedDem.find(d=>d.id==='DEM-rem-1').status, 'concluida');
+assert.equal(mergedDem.find(d=>d.id==='DEM-local').titulo, 'Local');
 // Boot completo do script: DOMContentLoaded + unlockDashboard (orientador e estudante) sem ReferenceError.
 function testFullBoot(mode) {
   let domCb = null;
@@ -105,6 +116,7 @@ function testFullBoot(mode) {
     bootCtx.unlockDashboard({ email: adminEmail, name: 'Orientador Teste', role: 'admin', expiresAt: Date.now() + 86400000 });
   }
   assert.ok(fetchUrls.some(u => u.includes('sheet=reunioes-registro')), 'loadMeetingsFromSheet deve disparar no boot');
+  assert.ok(fetchUrls.some(u => u.includes('sheet=demandas-registro')), 'loadDemandasFromSheet deve disparar no boot');
 }
 testFullBoot('admin-saved');
 testFullBoot('student-saved');
