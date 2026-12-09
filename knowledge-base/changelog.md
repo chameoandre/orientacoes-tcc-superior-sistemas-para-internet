@@ -48,3 +48,12 @@
 - Implementada leitura remota da aba `demandas-registro` (`loadDemandasFromSheet` / `parseDemandasCsvAndUpdate`) no boot (`unlockDashboard`) para orientador e estudantes e no botão "Sincronizar Planilha" (`liveSyncFromSheet`), com validação de cabeçalho, mesclagem por ID sem apagar `localStorage` e ordenação por data decrescente + ID crescente.
 - Corrigidos filtros e KPIs da aba Demandas (`kpi-dem-total`/`pendentes`/`concluidas`, filtro por aluno `#demandaFilterSelect`, e status canônicos nos chips `pendente`/`concluida`).
 - Testes (`tests/dashboard.test.cjs`) ampliados para cobrir `parseDemandasCsvAndUpdate` (válido e cabeçalho inválido) e disparo de `loadDemandasFromSheet` no boot; aprovados sem rede ou envio de e-mail.
+
+## 09/12/2026 — Cadastro de Marina Cornelius e listas de seleção dinâmicas (Claude)
+
+- Planilha: acrescentada a linha 13 de `geral-works` (Marina Carmen Cornelius, Projeto Integrador, Desmisture, COTB 2027), com autorização do orientador; confirmada por leitura direta.
+- `initialStudents`: cadastrada Marina Carmen Cornelius (id 7, `nivel` Superior • Sistemas para Internet, tipo Projeto Integrador — não TCC, para não alterar os contadores de TCC). `progresso: 30` e `fase` são estimativas iniciais a confirmar pelo orientador.
+- Corrigido: alunos presentes só na planilha não apareciam nas listas fixas de reunião, demanda, filtros e login direto; o botão de reunião do card deixava o formulário sem aluno (também ocorria com Luísa, cujo rótulo fixo é abreviado). Nova `syncStudentSelects` acrescenta as opções faltantes e `selectStudentOption` seleciona por correspondência normalizada.
+- Corrigido: `parseCsvAndUpdate` atribuía IDs a partir de 1 para alunos não cadastrados (colisão com o id 1 de Guilherme) e recalculava `nivel` só pelo tipo, ignorando o cadastro.
+- Testes: `node tests/dashboard.test.cjs` ampliado com caso sintético das listas de seleção; aprovado. Verificação adicional em navegador simulado (jsdom, sem rede): opções presentes, formulário de reunião preenchido com nome e e-mail, IDs sem colisão, nenhum erro de script. Nenhum e-mail enviado; nenhuma reunião gravada.
+- Implantação: frontend enviado à `main` (GitHub Pages processa após o push). Apps Script não alterado. Cópia do Google Drive (`ORIENTACOES-ALUNOS`) não atualizada por esta sessão.

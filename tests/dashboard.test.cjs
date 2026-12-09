@@ -138,4 +138,27 @@ assert.equal(post({acao:'concluir_demanda',demandaId:'DEM-inexistente'}).status,
 assert.equal(post({acao:'concluir_demanda',demandaId:'DEM-test'}).status,'success'); assert.equal(rows[1][9],'Concluída');
 assert.equal(post({acao:'reabrir_demanda',demandaId:'DEM-test'}).status,'success'); assert.equal(rows[1][9],'Pendente');
 assert.equal(mailCount,0);
-console.log('OK: sintaxe, HTMLs iguais, boot completo (orientador/estudante), migração/status de demandas, homônimos/acentos, cache preservado, data ISO, validação e upsert de defesa, concluir/reabrir demanda e nenhum e-mail.');
+// Listas de seleção: orientando novo (dados sintéticos) entra nas listas sem duplicar opções fixas
+{
+  const mkSelect = values => ({ options: values.map(v => ({ value: v, textContent: v })), value: '',
+    appendChild(o) { this.options.push(o); } });
+  const selects = { meetingAlunoSelect: mkSelect(['', 'Aluno Avila']), directStudentSelect: mkSelect(['avila@example.test']) };
+  const sctx = { console, matchesStudentName: ctx.matchesStudentName,
+    document: { getElementById: id => selects[id] || null, createElement: () => ({ value: '', textContent: '' }) },
+    studentsData: [
+      { nome: 'Aluno Ávila Completo', email: 'avila@example.test', tipo: 'TCC', statusOrientacao: 'Ativo' },
+      { nome: 'Aluna Nova Sintetica', email: 'nova@example.test', tipo: 'Projeto Integrador', statusOrientacao: 'Ativo' },
+      { nome: 'Grupo A, B', email: 'a@example.test; b@example.test', tipo: 'Projeto Integrador' }
+    ] };
+  vm.createContext(sctx);
+  vm.runInContext(section('    const STUDENT_SELECT_CONFIGS', '    function normalizeDemandStatus('), sctx);
+  vm.runInContext('syncStudentSelects(); syncStudentSelects();', sctx);
+  const meetingValues = selects.meetingAlunoSelect.options.map(o => o.value);
+  assert.deepEqual(meetingValues, ['', 'Aluno Avila', 'Aluna Nova Sintetica', 'Grupo A, B']);
+  assert.deepEqual(selects.directStudentSelect.options.map(o => o.value), ['avila@example.test', 'nova@example.test']);
+  vm.runInContext("selectStudentOption('meetingAlunoSelect', 'Aluno Ávila Completo')", sctx);
+  assert.equal(selects.meetingAlunoSelect.value, 'Aluno Avila');
+  vm.runInContext("selectStudentOption('meetingAlunoSelect', 'Aluna Nova Sintetica')", sctx);
+  assert.equal(selects.meetingAlunoSelect.value, 'Aluna Nova Sintetica');
+}
+console.log('OK: sintaxe, HTMLs iguais, boot completo (orientador/estudante), migração/status de demandas, homônimos/acentos, cache preservado, data ISO, validação e upsert de defesa, concluir/reabrir demanda, listas de seleção sincronizadas e nenhum e-mail.');

@@ -10,3 +10,5 @@
 8. Revisar dados acadêmicos antigos com o orientador (incluindo linhas 15 e 17 vazias em `reunioes-registro` e registro remoto do parecer de Marília), sem inferir conclusão por data vencida ou defesa registrada.
 9. Formalizar verificação automatizada do GitHub Pages e navegador após push; alinhar ou descontinuar cópia paralela em `trabalho-de-conclusao-de-curso-tcc/index.html`.
 10. Migrar pareceres locais antigos com exportação e comparação assistida; aviso visual de divergência já existe, sem apagar cache automaticamente.
+11. Separar "estudante" de "vínculo de orientação": cards de estudantes com flags (orientando de TCC, PI, coautoria em publicação etc.) e controle de produções por estudante, em vez de cadastrar todo estudante como orientando. Pedido do orientador em 09/12/2026 (caso Marina Cornelius / Desmisture). Exige ADR antes de alterar o schema de `geral-works`.
+12. Gerar todas as listas de seleção a partir de `studentsData` e remover as opções fixas do HTML (hoje `syncStudentSelects` apenas acrescenta as que faltam).

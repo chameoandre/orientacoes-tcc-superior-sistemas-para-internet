@@ -15,6 +15,13 @@ Demandas: mesclar chave legada ifsc-tcc-demandas e chave atual por ID; atual pre
 
 Reuniões: dados locais sobrepõem os iniciais por ID. CSV prevalece por data formatada + nome normalizado (`sameStudentName`) + tipo; checklists locais são preservados. IDs do parser são transitórios e não servem como identidade remota. Parecer: local por nome/ID prevalece (com aviso visual quando diverge da versão remota), depois reunião de defesa (extração de resultado apenas quando explícito no final da pauta entre parênteses, sem inventar data ou resultado), depois seed. A associação usa `sameStudentName` / `matchesStudentName` (normalização NFD sem acento/caixa/espaços).
 
+## Cadastro de orientandos (frontend)
+
+- Uma linha nova em `geral-works` gera card na leitura CSV. Para aparecer com nível, fase, progresso e tags corretos, o aluno também deve constar em `initialStudents`; o parser usa o `nivel` cadastrado e só cai no padrão por tipo (`TCC` → Superior, demais → Técnico Integrado) quando não há cadastro.
+- Alunos sem cadastro recebem ID transitório maior que todos os IDs existentes (antes começava em 1 e colidia com IDs de `initialStudents`).
+- As listas `directStudentSelect`, `meetingAlunoSelect`, `demandAlunoSelect`, `meetingFilterSelect`, `demandaFilterSelect` e `paperStudentFilter` mantêm as opções fixas do HTML e recebem, via `syncStudentSelects`, os orientandos carregados que faltam (no login direto, apenas quem tem um único e-mail). Valor das opções: nome completo (ou e-mail no login direto).
+- O campo `tipo` alimenta os contadores de TCC (`tipo === 'TCC'`); não usar "TCC" para trabalhos que não são TCC.
+
 ## Cadastro e e-mail no Apps Script
 
 - `atualizar_aluno`: localiza linha na primeira aba (`geral-works`) por nome normalizado completo (fallback por primeiro nome normalizado) e atualiza apenas colunas D (`linkDashboard`), G (`prazoEntrega`), H (`status`), I (`statusDetalhe`), R (`linkOverleaf`) e S (`linkGithub`). Campos `statusOrientacao`, `fase` e `progresso` ficam em `ifsc-tcc-students-overrides` (não possuem colunas gravadas pelo backend).

@@ -19,7 +19,8 @@ Login Google e o bloco de acesso direto de contingência controlam apenas aprese
 ## Pontos de entrada no código
 
 - unlockDashboard: sessão e primeira carga (renderProjects, renderMeetings, renderDemandas, renderPapers, renderReviews, loadMeetingsFromSheet e loadDemandasFromSheet para orientador e estudante).
-- parseCsvAndUpdate: atualização cadastral.
+- parseCsvAndUpdate: atualização cadastral (preserva `nivel` cadastrado em initialStudents; IDs de alunos novos começam após o maior ID existente).
+- syncStudentSelects / selectStudentOption: acrescentam às listas de seleção (login direto, reuniões, demandas e filtros) os orientandos carregados que não têm opção fixa no HTML, e selecionam a opção correspondente aceitando rótulos abreviados.
 - parseMeetingsCsvAndUpdate: mesclagem das reuniões (com `sameStudentName`) e preservação de checklists locais.
 - parseDemandasCsvAndUpdate: leitura remota de `demandas-registro` (com validação de cabeçalho e mesclagem por ID sem apagar localStorage).
 - getStudentBancaObs / saveBancaObs: consulta (com aviso de divergência entre rascunho local e remoto) e edição de parecer.

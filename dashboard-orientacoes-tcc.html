@@ -3563,6 +3563,9 @@ tectonic -Z shell-escape document.tex</pre>
 
       renderUserBadge(session);
 
+      // Garante que orientandos novos (planilha/initialStudents) apareçam nas listas de seleção
+      syncStudentSelects();
+
       // Dispara a renderização dos componentes
       if (!window.hasInitializedDashboard) {
         window.hasInitializedDashboard = true;
@@ -3845,6 +3848,57 @@ tectonic -Z shell-escape document.tex</pre>
       return false;
     }
 
+    // Inclui nas listas de seleção os orientandos carregados (initialStudents + planilha)
+    // que ainda não têm opção fixa no HTML. Opções fixas existentes são preservadas
+    // (valores e rótulos originais); só acrescenta o que falta.
+    const STUDENT_SELECT_CONFIGS = [
+      { id: 'directStudentSelect', value: s => (s.email && !s.email.includes(';')) ? s.email : '', label: s => `${s.nome} (${s.tipo})` },
+      { id: 'demandaFilterSelect', value: s => s.nome, label: s => s.nome },
+      { id: 'meetingFilterSelect', value: s => s.nome, label: s => s.nome },
+      { id: 'paperStudentFilter', value: s => s.nome, label: s => s.nome },
+      { id: 'meetingAlunoSelect', value: s => s.nome, label: s => `${s.nome} [${s.statusOrientacao || 'Ativo'}]` },
+      { id: 'demandAlunoSelect', value: s => s.nome, label: s => `${s.nome} (${s.tipo})` }
+    ];
+
+    function syncStudentSelects() {
+      if (typeof document === 'undefined' || typeof studentsData === 'undefined') return;
+      const list = Array.isArray(studentsData) ? studentsData : [];
+      // Falha nesta sincronização nunca deve interromper o boot do painel
+      try {
+      STUDENT_SELECT_CONFIGS.forEach(cfg => {
+        const select = document.getElementById(cfg.id);
+        if (!select || !select.options || typeof select.appendChild !== 'function') return;
+        list.forEach(s => {
+          if (!s || !s.nome) return;
+          const value = cfg.value(s);
+          if (!value) return;
+          const options = Array.from(select.options);
+          const exists = options.some(o => o.value === value ||
+            (o.value && o.value !== 'all' && o.value !== '*' && !o.value.includes('@') && matchesStudentName(o.value, s.nome)));
+          if (exists) return;
+          const opt = document.createElement('option');
+          opt.value = value;
+          opt.textContent = cfg.label(s);
+          select.appendChild(opt);
+        });
+      });
+      } catch (err) {
+        console.warn('syncStudentSelects: falha ao atualizar listas de seleção', err);
+      }
+    }
+
+    // Seleciona no <select> a opção correspondente ao aluno, aceitando rótulos
+    // abreviados (ex.: "Luísa Narvaz" x "Luísa Narvaz Blankenburg").
+    function selectStudentOption(selectId, nome) {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+      syncStudentSelects();
+      const options = Array.from(select.options || []);
+      const match = options.find(o => o.value === nome) ||
+        options.find(o => o.value && o.value !== 'all' && o.value !== '*' && matchesStudentName(o.value, nome));
+      select.value = match ? match.value : nome;
+    }
+
     function normalizeDemandStatus(value) {
       return normalizeStudentName(value).startsWith('conclu') ? 'concluida' : 'pendente';
     }
@@ -3997,6 +4051,29 @@ tectonic -Z shell-escape document.tex</pre>
         linkOverleaf: "",
         linkGithub: "",
         tags: ["RFID", "IoT", "Transporte Escolar", "Node.js", "Desistência", "Inativo"]
+      },
+      {
+        id: 7,
+        nome: "Marina Carmen Cornelius",
+        email: "marina.cornelius@ifsc.edu.br",
+        tipo: "Projeto Integrador",
+        nivel: "Superior • Sistemas para Internet",
+        titulo: "Desmisture: jogo digital de separação de misturas",
+        status: "Em andamento",
+        statusOrientacao: "Ativo",
+        motivoStatus: "",
+        statusDetalhe: "Artigo para o COTB 2027 (submissão prorrogada até 12/12/2026, JEMS3, revisão duplamente cega). Coautora: Sabrina Moro Villela Pacheco (professora IFSC). Orientador do jogo: Ignacio Sepúlveda. Prioridade: Trabalhos Relacionados, Metodologia, Desenvolvimento e Resultados; decidir trilha (artigo completo x resumo estendido) e avaliação (MEEGA+).",
+        prazoEntrega: "12/12/2026",
+        bancaMembros: "Não se aplica",
+        bancaData: "Não se aplica",
+        progresso: 30,
+        fase: "Escrita do artigo para o COTB 2027 (template oficial preenchido com o conteúdo do banner da SNCT 2026)",
+        linkPreProjeto: "",
+        linkSlides: "",
+        linkDashboard: "",
+        linkOverleaf: "",
+        linkGithub: "https://github.com/chameoandre/desmisture-marina-sabrina-ifsc-cotb2027",
+        tags: ["Jogos Educativos", "Godot", "Ensino de Química", "SNCT 2026", "COTB 2027"]
       }
     ];
 
@@ -4880,7 +4957,7 @@ tectonic -Z shell-escape document.tex</pre>
     // Quick register meeting from student card
     function quickRegisterMeeting(alunoNome) {
       if (isStudentView) return;
-      document.getElementById('meetingAlunoSelect').value = alunoNome;
+      selectStudentOption('meetingAlunoSelect', alunoNome);
       document.getElementById('meetingDateInput').value = new Date().toISOString().split('T')[0];
       onMeetingAlunoChange();
       document.getElementById('newMeetingModal').classList.add('active');
@@ -4890,7 +4967,7 @@ tectonic -Z shell-escape document.tex</pre>
     function openMeetingFromStudentModal() {
       if (isStudentView) return;
       if (currentStudentForMeeting) {
-        document.getElementById('meetingAlunoSelect').value = currentStudentForMeeting.nome;
+        selectStudentOption('meetingAlunoSelect', currentStudentForMeeting.nome);
       }
       document.getElementById('meetingDateInput').value = new Date().toISOString().split('T')[0];
       onMeetingAlunoChange();
@@ -6477,7 +6554,8 @@ tectonic -Z shell-escape document.tex</pre>
       const rows = parseCSVToRows(csvText);
       let headerPassed = false;
       let newStudents = [];
-      let idCounter = 1;
+      // IDs para alunos novos começam após o maior ID já usado (evita colisão com initialStudents)
+      let idCounter = 1 + Math.max(0, ...[...initialStudents, ...(Array.isArray(studentsData) ? studentsData : [])].map(s => Number(s && s.id) || 0));
       const savedOverrides = readStoredObject('ifsc-tcc-students-overrides', {});
 
       // Helper para detectar textos genéricos ou pré-banca antigos da planilha
@@ -6579,7 +6657,7 @@ tectonic -Z shell-escape document.tex</pre>
           nome: nome,
           email: isMarilia ? 'stefenon79.marilia@gmail.com' : (email || (existing ? existing.email : '')),
           tipo: tipo,
-          nivel: tipo === 'TCC' ? 'Superior • Sistemas para Internet' : 'Técnico Integrado em Informática',
+          nivel: (existing && existing.nivel) ? existing.nivel : (tipo === 'TCC' ? 'Superior • Sistemas para Internet' : 'Técnico Integrado em Informática'),
           titulo: titulo || (existing ? existing.titulo : 'A definir'),
           status: finalStatus,
           statusOrientacao: finalStatusOrientacao,
@@ -6613,6 +6691,7 @@ tectonic -Z shell-escape document.tex</pre>
         studentsData = newStudents;
         updateKpiCounts();
         filterProjects();
+        syncStudentSelects();
       }
     }
 
@@ -6831,6 +6910,7 @@ tectonic -Z shell-escape document.tex</pre>
 
     // Initialize on page load
     document.addEventListener('DOMContentLoaded', () => {
+      syncStudentSelects();
       // Saved Theme or Default to Light
       const savedTheme = localStorage.getItem('ifsc-tcc-theme') || 'light';
       document.documentElement.setAttribute('data-theme', savedTheme);
